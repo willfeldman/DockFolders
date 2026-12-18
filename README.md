@@ -8,7 +8,7 @@
 
 Your iPhone has had them since 2010. Your Mac was feeling left out.
 
-<img src="docs/demo.webp" width="800" alt="A folder in the Mac Dock opens into a glass 3 by 3 grid of apps, one app is launched, then the folder is edited and renamed">
+<img src="docs/demo.webp" width="800" alt="Screen recording of a Mac Dock: a folder tile opens into a glass 3 by 3 grid of apps, one app is launched, then the folder is edited and renamed">
 
 </div>
 
@@ -86,7 +86,9 @@ To clear the last traces, delete `~/Library/Application Support/Dock Folders`.
 
 ## About the demo
 
-The clip above is drawn, not screen-recorded: [`Demo/main.swift`](Demo/main.swift) renders it with the app's own tile renderer and sizes, using made-up apps and a made-up wallpaper. `Demo/render.sh` rebuilds it.
+The clip above is a real screen recording of a Mac, captured at 60 fps: the real Dock, a real folder and the real pointer. The full-quality video is [`docs/demo.mp4`](docs/demo.mp4).
+
+It was recorded hands-free. Claude moved the pointer, and each click was fired at the pointer's position through the app's own test hooks, so the rename shows the new name landing instead of being typed. The edit adds the zooms, captions and end card, speeds up the pointer's travel and cuts the waiting.
 
 ## License
 
