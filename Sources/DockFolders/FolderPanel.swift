@@ -298,7 +298,7 @@ final class FolderPanelController: NSObject {
         needsInstall = true
     }
 
-    /// The + button and the Dock menu's "Add Apps…": pick more apps with the standard file dialog.
+    /// The + button and the Dock menu's "Add Apps…": pick more apps in the chooser window.
     func chooseItemsToAdd() {
         showChooser(message: "Choose apps to add to “\(model.config.name)”") { [self] paths in
             add(paths: paths)
@@ -317,8 +317,7 @@ final class FolderPanelController: NSObject {
     }
 
     /// The folder covers the whole screen, so it always gets out of the way before the app
-    /// chooser is asked for. The chooser comes from a system service that can take a long time
-    /// to answer when the Mac is busy; the screen must stay usable while it does.
+    /// chooser comes up: the chooser is a window of its own and needs the screen to be usable.
     private func showChooser(message: String, completion: @escaping ([String]) -> Void) {
         hidePanel()
         // A pending rename restarts the folder, which would take the chooser with it; leave that for later.

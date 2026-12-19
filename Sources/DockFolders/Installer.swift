@@ -198,6 +198,11 @@ enum DockPrefs {
         return URL(string: string)?.path ?? string
     }
 
+    /// Where the apps pinned to the Dock live.
+    static func appPaths() -> [String] {
+        tiles().compactMap(path(of:))
+    }
+
     static func isPinned(id: String) -> Bool {
         let marker = Paths.directory(for: id).path + "/"
         return tiles().contains { path(of: $0)?.hasPrefix(marker) == true }
@@ -252,46 +257,33 @@ enum DockPrefs {
 /// Things either the main app or a folder can do.
 enum FolderActions {
     /// Asks which apps (or files) to use, then hands their paths to `completion` (empty if
-    /// cancelled). The dialog is an ordinary window, not a modal one: the app keeps responding
-    /// while it is open, however long the system takes to bring it up.
+    /// cancelled). The chooser is the app's own window (see AppChooser.swift), so it is on
+    /// screen at once and the app keeps responding while it is open.
     static func chooseItems(message: String, completion: @escaping ([String]) -> Void) {
         if chooser != nil {
             showChooser()
             return
         }
-        let panel = NSOpenPanel()
-        panel.message = message
-        panel.prompt = "Add"
-        panel.allowsMultipleSelection = true
-        panel.canChooseDirectories = true
-        panel.canChooseFiles = true
-        panel.treatsFilePackagesAsDirectories = false
-        panel.directoryURL = URL(fileURLWithPath: "/Applications")
-        // A folder has no windows of its own to sit above, so float the dialog where it can't
-        // get lost behind another app.
-        panel.level = .modalPanel
-        panel.hidesOnDeactivate = false
-        chooser = panel
-        panel.begin { response in
+        let controller = AppChooserController(message: message) { paths in
             chooser = nil
-            completion(response == .OK ? panel.urls.map(\.path) : [])
+            completion(paths)
         }
-        showChooser()
+        chooser = controller
+        controller.show()
     }
 
-    /// True while the "choose apps" dialog is up.
+    /// True while the "choose apps" window is up.
     static var isChoosing: Bool { chooser != nil }
 
     static func showChooser() {
-        NSApp.activate()
-        chooser?.makeKeyAndOrderFront(nil)
+        chooser?.show()
     }
 
     static func cancelChooser() {
-        chooser?.cancel(nil)
+        chooser?.finish([])
     }
 
-    private static var chooser: NSOpenPanel?
+    private static var chooser: AppChooserController?
 
     /// Makes a folder from `paths` and, if asked, pins it to the Dock (which restarts the Dock).
     @discardableResult
@@ -304,20 +296,27 @@ enum FolderActions {
         return config
     }
 
-    /// Pins a folder's app to the Dock and restarts the Dock so it shows up.
+    /// Pins folders' apps to the Dock and restarts the Dock, once, so they show up.
     ///
-    /// The folder is started in the background first. The Dock only loads a tile plug-in for an
+    /// Each folder is started in the background first. The Dock only loads a tile plug-in for an
     /// app macOS has seen launch at least once ("trusted for binding" in its log); starting it
     /// here also means the first click on the new tile opens the folder instantly.
-    static func addToDock(_ appURL: URL, id: String) {
-        let task = Process()
-        task.executableURL = URL(fileURLWithPath: "/usr/bin/open")
-        task.arguments = ["-g", appURL.path, "--args", "--quiet"]
-        try? task.run()
-        task.waitUntilExit()
+    static func addToDock(_ folders: [(appURL: URL, id: String)]) {
+        guard !folders.isEmpty else { return }
+        for folder in folders {
+            let task = Process()
+            task.executableURL = URL(fileURLWithPath: "/usr/bin/open")
+            task.arguments = ["-g", folder.appURL.path, "--args", "--quiet"]
+            try? task.run()
+            task.waitUntilExit()
+        }
         Thread.sleep(forTimeInterval: 1)
-        DockPrefs.pin(appURL, id: id)
+        for folder in folders { DockPrefs.pin(folder.appURL, id: folder.id) }
         DockPrefs.restartDock()
+    }
+
+    static func addToDock(_ appURL: URL, id: String) {
+        addToDock([(appURL: appURL, id: id)])
     }
 
     static func unique(_ paths: [String]) -> [String] {

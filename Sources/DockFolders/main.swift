@@ -21,13 +21,16 @@ if let index = arguments.firstIndex(of: "--create"), arguments.count > index + 2
     }
 }
 if let index = arguments.firstIndex(of: "--add-to-dock"), arguments.count > index + 1 {
-    // --add-to-dock <id>   Pins a folder to the Dock. Restarts the Dock.
-    let id = arguments[index + 1]
-    guard let config = FolderStore.load(id: id), let result = try? Installer.install(config) else {
-        FileHandle.standardError.write(Data("error: no folder with id \(id)\n".utf8))
-        exit(1)
+    // --add-to-dock <id>…   Pins one or more folders to the Dock. Restarts the Dock once.
+    var folders: [(appURL: URL, id: String)] = []
+    for id in arguments[(index + 1)...].prefix(while: { !$0.hasPrefix("--") }) {
+        guard let config = FolderStore.load(id: id), let result = try? Installer.install(config) else {
+            FileHandle.standardError.write(Data("error: no folder with id \(id)\n".utf8))
+            exit(1)
+        }
+        folders.append((appURL: result.appURL, id: id))
     }
-    FolderActions.addToDock(result.appURL, id: id)
+    FolderActions.addToDock(folders)
     exit(0)
 }
 if arguments.contains("--refresh") {
